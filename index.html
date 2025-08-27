@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Anime Lines • Japanese Quiz (Single)</title>
+<style>
+:root{-bg:#FFF6E1;-card:#fff;-ink:#213547;-muted:#6b7c93;-brand:#FF9E2C;-brand2:#FFB75D;-navy:#102747;-ok:#18a558;-ng:#e24d4d}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial}
+.top{position:sticky;top:0;z-index:10;background:linear-gradient(180deg,var(--brand),var(--brand2));color:#fff;padding:12px}
+.brand{font-weight:900;font-size:1.3rem}
+.tabs{margin-top:6px;display:flex;gap:8px;flex-wrap:wrap}
+.tab{border:0;background:#fff3;color:#fff;padding:8px 12px;border-radius:12px;font-weight:700}
+.tab.active{background:#fff;color:#213547}
+.view{display:none;max-width:960px;margin:0 auto;padding:14px}
+.view.show{display:block}
+.card{background:var(--card);border-radius:16px;box-shadow:0 10px 28px #00000012;padding:18px;margin:12px 0}
+.hero h1{margin:.4rem 0 .6rem}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.row.between{justify-content:space-between}
+.row.gap{gap:8px}
+.btn{border:0;border-radius:12px;padding:10px 14px;font-weight:800;cursor:pointer;background:#eaf0ff;color:#102747}
+.btn.primary{background:var(--brand);color:#fff}
+.btn.danger{background:#ffdede;color:#a41e1e}
+.pill{background:#f4f7fb;border-radius:999px;padding:6px 10px;font-weight:800;color:#4b5f77}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.tile{background:#fff;border:2px solid #eee;border-radius:14px;padding:12px;cursor:pointer}
+.tile.sel{border-color:var(--brand)}
+.prompt{background:var(--navy);color:#fff;border-radius:14px;padding:22px;font-size:1.6rem;text-align:center;margin:14px 0}
+.reading{color:#c8d3e6;text-align:center;min-height:1rem}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:560px){ .choices{grid-template-columns:1fr} }
+.choice{background:#f2f6ff;border:2px solid #e5edff;border-radius:14px;padding:14px;text-align:center;font-weight:800}
+.choice.correct{border-color:var(--ok);box-shadow:0 0 0 3px #18a55822 inset}
+.choice.wrong{border-color:var(--ng);box-shadow:0 0 0 3px #e24d4d22 inset}
+.foot{padding:40px 0 60px;text-align:center;color:#7a8798}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">Koala Nihongo</div>
+  <nav class="tabs">
+    <button data-view="home" class="tab active">Home</button>
+    <button data-view="quiz" class="tab">Quiz</button>
+    <button data-view="stats" class="tab">Stats</button>
+    <button data-view="settings" class="tab">Settings</button>
+  </nav>
+</header>
+
+<main id="home" class="view show">
+  <section class="card hero">
+    <h1>Anime Lines • Japanese Quiz</h1>
+    <p>English → Japanese 4-choice quiz. 10 series × 10 phrases = <b>100 items</b>.</p>
+    <div class="row">
+      <button id="enableAudio" class="btn">🔊 Enable audio</button>
+      <button id="startFirst" class="btn primary">▶ Start</button>
+    </div>
+    <small class="hint">If you hear no sound on iOS, tap “Enable audio” once.</small>
+  </section>
+  <section class="card">
+    <h2>Pick a Series</h2>
+    <div id="catGrid" class="grid"></div>
+  </section>
+</main>
+
+<main id="quiz" class="view">
+  <section class="card">
+    <div class="row between">
+      <div class="pill" id="catName">—</div>
+      <div class="row gap">
+        <div class="pill">Q <span id="qIdx">0</span>/<span id="qTot">0</span></div>
+        <div class="pill">Streak <span id="qStreak">0</span></div>
+      </div>
+    </div>
+    <div class="prompt" id="prompt">—</div>
+    <div class="reading" id="reading"></div>
+    <div id="choices" class="choices"></div>
+    <div class="row">
+      <button id="btnNext" class="btn">Next ▶</button>
+      <button id="btnHome" class="btn">🏠 Home</button>
+    </div>
+  </section>
+</main>
+
+<main id="stats" class="view">
+  <section class="card">
+    <h2>History</h2>
+    <div id="history"></div>
+    <button id="resetStats" class="btn danger">Reset</button>
+  </section>
+</main>
+
+<main id="settings" class="view">
+  <section class="card">
+    <h2>Settings</h2>
+    <label class="row between">
+      <span>Speak Japanese after correct answer (TTS)</span>
+      <input type="checkbox" id="ttsOn" checked>
+    </label>
+    <label class="row between">
+      <span>Voice speed</span>
+      <input type="range" id="rate" min="0.6" max="1.2" step="0.05" value="0.95">
+    </label>
+    <label class="row between">
+      <span>Sound effects</span>
+      <input type="checkbox" id="sfxOn" checked>
+    </label>
+  </section>
+</main>
+
+<footer class="foot">© Koala Nihongo</footer>
+
+<script>
+const DATA = {
+  "Ninja Spirit": [
+    {"en": "Believe in yourself.", "jp": "自分を信じろ。", "romaji": "jibun o shinjiro."},
+    {"en": "I won't run away anymore.", "jp": "もう逃げない。", "romaji": "mō nigenai."},
+    {"en": "My way never breaks.", "jp": "俺の道は折れない。", "romaji": "ore no michi wa orenai."},
+    {"en": "Protect what matters.", "jp": "大切なものを守る。", "romaji": "taisetsu na mono o mamoru."},
+    {"en": "I'll surpass my limits.", "jp": "限界を超える。", "romaji": "genkai o koeru."},
+    {"en": "Together we are strong.", "jp": "一緒なら強い。", "romaji": "issho nara tsuyoi."},
+    {"en": "I'll prove myself.", "jp": "自分を証明する。", "romaji": "jibun o shōmei suru."},
+    {"en": "Failure is training.", "jp": "失敗は鍛錬だ。", "romaji": "shippai wa tanren da."},
+    {"en": "Stand up again.", "jp": "もう一度立ち上がれ。", "romaji": "mō ichido tachiagare."},
+    {"en": "This is my resolve.", "jp": "これが俺の覚悟だ。", "romaji": "kore ga ore no kakugo da."},
+  ],
+  "Pirate Crew": [
+    {"en": "I’ll reach the top.", "jp": "頂点に立ってやる。", "romaji": "chōten ni tatte yaru."},
+    {"en": "Adventure is calling!", "jp": "冒険が呼んでいる！", "romaji": "bōken ga yonde iru!"},
+    {"en": "My crew is my treasure.", "jp": "仲間は宝だ。", "romaji": "nakama wa takara da."},
+    {"en": "Set sail!", "jp": "出航だ！", "romaji": "shukkō da!"},
+    {"en": "Storms won't stop us.", "jp": "嵐でも止まらない。", "romaji": "arashi demo tomaranai."},
+    {"en": "Dreams never sink.", "jp": "夢は沈まない。", "romaji": "yume wa shizumanai."},
+    {"en": "Trust your friends.", "jp": "仲間を信じろ。", "romaji": "nakama o shinjiro."},
+    {"en": "I won't lose.", "jp": "負けない。", "romaji": "makenai."},
+    {"en": "Laugh and move forward!", "jp": "笑って進め！", "romaji": "waratte susume!"},
+    {"en": "Meat time!", "jp": "肉の時間だ！", "romaji": "niku no jikan da!"},
+  ],
+  "Dragon Power": [
+    {"en": "Power comes from training.", "jp": "力は鍛錬から来る。", "romaji": "chikara wa tanren kara kuru."},
+    {"en": "I’ll become stronger.", "jp": "もっと強くなる。", "romaji": "motto tsuyoku naru."},
+    {"en": "Never stop improving.", "jp": "進化を止めるな。", "romaji": "shinka o tomeru na."},
+    {"en": "Fight with a smile.", "jp": "笑顔で戦え。", "romaji": "egao de tatakae."},
+    {"en": "Feel the energy!", "jp": "気を感じろ！", "romaji": "ki o kanjiro!"},
+    {"en": "A new form awaits.", "jp": "新たな姿が待っている。", "romaji": "arata na sugata ga matte iru."},
+    {"en": "Train today, win tomorrow.", "jp": "今日鍛え、明日勝つ。", "romaji": "kyō kitae, ashita katsu."},
+    {"en": "I won’t give up.", "jp": "あきらめない。", "romaji": "akiramenai."},
+    {"en": "This battle is mine.", "jp": "この戦いは俺のものだ。", "romaji": "kono tatakai wa ore no mono da."},
+    {"en": "Let’s go, full power!", "jp": "全力で行くぞ！", "romaji": "zenryoku de ikuzo!"},
+  ],
+  "Hero Academy": [
+    {"en": "Go beyond your limits!", "jp": "限界の先へ行け！", "romaji": "genkai no saki e ike!"},
+    {"en": "Be someone’s hope.", "jp": "誰かの希望になれ。", "romaji": "dareka no kibō ni nare."},
+    {"en": "Do your best today.", "jp": "今日は全力だ。", "romaji": "kyō wa zenryoku da."},
+    {"en": "Smile through the pain.", "jp": "痛みの中でも笑え。", "romaji": "itami no naka demo warae."},
+    {"en": "A true hero protects.", "jp": "本当のヒーローは守る。", "romaji": "hontō no hīrō wa mamoru."},
+    {"en": "Keep training.", "jp": "鍛錬を続けろ。", "romaji": "tanren o tsuzukero."},
+    {"en": "Stand proud.", "jp": "胸を張れ。", "romaji": "mune o hare."},
+    {"en": "I will not back down.", "jp": "引かない。", "romaji": "hikanai."},
+    {"en": "Everyone can be a hero.", "jp": "誰だってヒーローになれる。", "romaji": "dare datte hīrō ni nareru."},
+    {"en": "Plus ultra, always.", "jp": "いつでも更に向こうへ。", "romaji": "itsudemo sarani mukō e."},
+  ],
+  "Demon Blades": [
+    {"en": "Breathe and focus.", "jp": "呼吸を整えろ。", "romaji": "kokyū o totonoero."},
+    {"en": "I will protect my family.", "jp": "家族を守る。", "romaji": "kazoku o mamoru."},
+    {"en": "Kindness is strength.", "jp": "優しさは強さだ。", "romaji": "yasashisa wa tsuyosa da."},
+    {"en": "Cut through the darkness.", "jp": "闇を切り裂け。", "romaji": "yami o kirisake."},
+    {"en": "Calm your heart.", "jp": "心を鎮めろ。", "romaji": "kokoro o shizumero."},
+    {"en": "I’ll never give in.", "jp": "絶対に屈しない。", "romaji": "zettai ni kusshinai."},
+    {"en": "One more step.", "jp": "もう一歩。", "romaji": "mō ippo."},
+    {"en": "Stand with your comrades.", "jp": "仲間と共に立て。", "romaji": "nakama to tomo ni tate."},
+    {"en": "Face your fear.", "jp": "恐怖と向き合え。", "romaji": "kyōfu to mukiae."},
+    {"en": "Thank you, truly.", "jp": "本当にありがとう。", "romaji": "hontō ni arigatō."},
+  ],
+  "Titan Resolve": [
+    {"en": "Fight for freedom.", "jp": "自由のために戦え。", "romaji": "jiyū no tame ni tatakae."},
+    {"en": "Dedicate your heart.", "jp": "心臓を捧げよ。", "romaji": "shinzō o sasageyo."},
+    {"en": "We push forward.", "jp": "前へ進む。", "romaji": "mae e susumu."},
+    {"en": "Walls can be broken.", "jp": "壁は壊せる。", "romaji": "kabe wa kowaseru."},
+    {"en": "Choose to live.", "jp": "生きることを選べ。", "romaji": "ikiru koto o erabe."},
+    {"en": "Don’t look away.", "jp": "目を逸らすな。", "romaji": "me o sorasuna."},
+    {"en": "Trust your squad.", "jp": "班を信じろ。", "romaji": "han o shinjiro."},
+    {"en": "No retreat.", "jp": "退かない。", "romaji": "hikkanai."},
+    {"en": "This is our fight.", "jp": "これは俺たちの戦いだ。", "romaji": "kore wa oretachi no tatakai da."},
+    {"en": "Advance.", "jp": "進め。", "romaji": "susume."},
+  ],
+  "Soul Blades": [
+    {"en": "Cut through fear.", "jp": "恐れを断て。", "romaji": "osore o tate."},
+    {"en": "Know your name.", "jp": "名を知れ。", "romaji": "na o shire."},
+    {"en": "Power flows within.", "jp": "力は内にある。", "romaji": "chikara wa uchi ni aru."},
+    {"en": "Protect the weak.", "jp": "弱きを守れ。", "romaji": "yowaki o mamore."},
+    {"en": "Face your past.", "jp": "過去と向き合え。", "romaji": "kako to mukiae."},
+    {"en": "I won’t run.", "jp": "逃げない。", "romaji": "nigenai."},
+    {"en": "Stand tall.", "jp": "胸を張れ。", "romaji": "mune o hare."},
+    {"en": "Thank you for the help.", "jp": "助かった。", "romaji": "tasukatta."},
+    {"en": "Leave it to me.", "jp": "任せろ。", "romaji": "makasero."},
+    {"en": "The soul never breaks.", "jp": "魂は折れない。", "romaji": "tamashii wa orenai."},
+  ],
+  "Cursed Arts": [
+    {"en": "I’ll save who I can.", "jp": "救える人を救う。", "romaji": "sukueru hito o sukuu."},
+    {"en": "Don’t let regret win.", "jp": "後悔に負けるな。", "romaji": "kōkai ni makeru na."},
+    {"en": "Make your choice.", "jp": "選べ。", "romaji": "erabe."},
+    {"en": "Use your strength well.", "jp": "力を正しく使え。", "romaji": "chikara o tadashiku tsukae."},
+    {"en": "This is my vow.", "jp": "これが俺の誓いだ。", "romaji": "kore ga ore no chikai da."},
+    {"en": "Laugh in the face of fear.", "jp": "恐怖に笑え。", "romaji": "kyōfu ni warae."},
+    {"en": "I’ll get stronger.", "jp": "もっと強くなる。", "romaji": "motto tsuyoku naru."},
+    {"en": "You’re not alone.", "jp": "君は一人じゃない。", "romaji": "kimi wa hitori janai."},
+    {"en": "I decide my fate.", "jp": "運命は自分で決める。", "romaji": "unmei wa jibun de kimeru."},
+    {"en": "Punch through despair.", "jp": "絶望を殴り抜け。", "romaji": "zetsubō o naguri nuke."},
+  ],
+  "Sports Guts": [
+    {"en": "One more point!", "jp": "もう一点！", "romaji": "mō itten!"},
+    {"en": "We can win.", "jp": "勝てる。", "romaji": "kateru."},
+    {"en": "Don’t give up!", "jp": "あきらめるな！", "romaji": "akirameru na!"},
+    {"en": "Raise your voice!", "jp": "声を出せ！", "romaji": "koe o dase!"},
+    {"en": "Nice receive!", "jp": "ナイスレシーブ！", "romaji": "naisu reshību!"},
+    {"en": "Run to the end.", "jp": "最後まで走れ。", "romaji": "saigo made hashire."},
+    {"en": "Team first.", "jp": "チームが先だ。", "romaji": "chīmu ga saki da."},
+    {"en": "Focus on today.", "jp": "今日に集中。", "romaji": "kyō ni shūchū."},
+    {"en": "Good game!", "jp": "ナイスゲーム！", "romaji": "naisu gēmu!"},
+    {"en": "Thank you for the match.", "jp": "対戦ありがとう。", "romaji": "taisen arigatō."},
+  ],
+  "Ghibli Vibes": [
+    {"en": "Let’s eat!", "jp": "いただきます。", "romaji": "itadakimasu."},
+    {"en": "Welcome back.", "jp": "おかえり。", "romaji": "okaeri."},
+    {"en": "It’s a beautiful day.", "jp": "いい天気だね。", "romaji": "ii tenki da ne."},
+    {"en": "Take care.", "jp": "気をつけて。", "romaji": "ki o tsukete."},
+    {"en": "Thank you for today.", "jp": "今日はありがとう。", "romaji": "kyō wa arigatō."},
+    {"en": "See you tomorrow.", "jp": "また明日。", "romaji": "mata ashita."},
+    {"en": "I’m home.", "jp": "ただいま。", "romaji": "tadaima."},
+    {"en": "I’ll do my best.", "jp": "頑張ってみる。", "romaji": "ganbatte miru."},
+    {"en": "Small joys matter.", "jp": "小さな喜びが大事。", "romaji": "chiisana yorokobi ga daiji."},
+    {"en": "Let’s go on a little trip.", "jp": "ちょっと旅に出よう。", "romaji": "chotto tabi ni deyō."},
+  ],
+};
+
+
+// SPA
+const VIEWS=['home','quiz','stats','settings'];
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>show(b.dataset.view)));
+function show(v){ VIEWS.forEach(n=>document.getElementById(n).classList.toggle('show', n===v)); document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active', b.dataset.view===v)); if(v==='stats') renderHistory(); }
+show('home');
+
+// Category Grid
+const grid=document.getElementById('catGrid');
+Object.keys(DATA).forEach(cat=>{
+  const t=document.createElement('button');
+  t.className='tile';
+  t.innerHTML=`<strong>${cat}</strong><br><small>${DATA[cat].length} items</small>`;
+  t.addEventListener('click',()=>start(cat));
+  grid.appendChild(t);
+});
+document.getElementById('startFirst').addEventListener('click',()=>start(Object.keys(DATA)[0]));
+
+// Audio / TTS
+let audioCtx;
+function enableAudio(){ if(!audioCtx){ try{ audioCtx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } }
+function beep(freq=880,dur=.15,type='sine'){
+  enableAudio(); if(!audioCtx) return;
+  const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+  o.type=type; o.frequency.value=freq; o.connect(g); g.connect(audioCtx.destination);
+  g.gain.setValueAtTime(0.0001,audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.22,audioCtx.currentTime+0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001,audioCtx.currentTime+dur);
+  o.start(); o.stop(audioCtx.currentTime+dur);
+}
+document.getElementById('enableAudio').addEventListener('click',()=>{ enableAudio(); beep(700,0.08); alert('Audio enabled!'); });
+
+const elTTS=document.getElementById('ttsOn');
+const elRate=document.getElementById('rate');
+const elSFX=document.getElementById('sfxOn');
+function speakJa(t){
+  if(!elTTS.checked) return;
+  try{ const u=new SpeechSynthesisUtterance(t); u.lang='ja-JP'; u.rate=+elRate.value||.95; speechSynthesis.cancel(); speechSynthesis.speak(u); }catch(e){}
+}
+
+// Quiz state
+let currentCat=null, order=[], qi=0, correct=0, streak=0, wrong=[];
+const elCat=document.getElementById('catName'), elQIdx=document.getElementById('qIdx'), elQTot=document.getElementById('qTot'), elQSt=document.getElementById('qStreak');
+const elPrompt=document.getElementById('prompt'), elReading=document.getElementById('reading'), elChoices=document.getElementById('choices');
+
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+
+function start(cat){
+  currentCat=cat;
+  order=shuffle([...Array(DATA[cat].length).keys()]);
+  qi=0; correct=0; streak=0; wrong=[];
+  elCat.textContent=cat; elQTot.textContent=DATA[cat].length;
+  show('quiz'); renderQ();
+}
+
+document.getElementById('btnNext').addEventListener('click',()=>{ qi++; if(qi>=order.length){ finish(); } else { renderQ(); } });
+document.getElementById('btnHome').addEventListener('click',()=>show('home'));
+
+function renderQ(){
+  const item = DATA[currentCat][ order[qi] ];
+  elQIdx.textContent = qi+1; elQSt.textContent = streak;
+  elPrompt.textContent = item.en; // English only on dark card
+  elReading.textContent = item.romaji ? '(' + item.romaji + ')' : '';
+  // Build 4 choices (Japanese only)
+  const opts = new Set([item.jp]);
+  while(opts.size<4){ const c = DATA[currentCat][ Math.floor(Math.random()*DATA[currentCat].length) ].jp; opts.add(c); }
+  const list = shuffle([...opts]); const ans = list.indexOf(item.jp);
+  elChoices.innerHTML='';
+  list.forEach((txt,ix)=>{
+    const b=document.createElement('button'); b.className='choice'; b.textContent=txt;
+    b.addEventListener('click',()=>{
+      [...elChoices.children].forEach(x=>x.disabled=true);
+      if(ix===ans){ b.classList.add('correct'); correct++; streak++; if(elSFX.checked){ beep(920,.12,'triangle'); setTimeout(()=>beep(1220,.12,'triangle'),110); } speakJa(item.jp); }
+      else{ b.classList.add('wrong'); streak=0; if(elSFX.checked) beep(160,.22,'sawtooth'); elChoices.children[ans].classList.add('correct'); wrong.push(item); }
+      elQSt.textContent = streak;
+    });
+    elChoices.appendChild(b);
+  });
+}
+
+function finish(){
+  saveHistory({ cat:currentCat, correct, total:order.length, wrong:wrong.length });
+  renderHistory(); show('stats');
+}
+
+// History
+function saveHistory(rec){
+  const key='anime100_hist'; const arr=JSON.parse(localStorage.getItem(key)||'[]');
+  arr.unshift({ at:Date.now(), ...rec }); localStorage.setItem(key, JSON.stringify(arr.slice(0,50)));
+}
+function renderHistory(){
+  const key='anime100_hist'; const arr=JSON.parse(localStorage.getItem(key)||'[]');
+  const box=document.getElementById('history'); box.innerHTML='';
+  if(!arr.length){ box.textContent='No plays yet.'; return; }
+  arr.forEach(r=>{
+    const d=new Date(r.at).toLocaleString();
+    const div=document.createElement('div'); div.className='tile';
+    div.innerHTML=`<b>${r.cat}</b><br>${d}<br>Score: ${r.correct}/${r.total}`;
+    box.appendChild(div);
+  });
+}
+document.getElementById('resetStats').addEventListener('click',()=>{ localStorage.removeItem('anime100_hist'); renderHistory(); });
+</script>
+</body>
+</html>
